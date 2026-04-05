@@ -1,29 +1,33 @@
 {
-  "name": "mantine-minimal-next-template",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "oxlint ."
-  },
-  "dependencies": {
-    "@mantine/core": "9.0.0",
-    "@mantine/hooks": "9.0.0",
-    "next": "15.5.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
-  },
-  "devDependencies": {
-    "@types/node": "24.3.3",
-    "@types/react": "19.2.14",
-    "@types/react-dom": "^19.2.1",
-    "oxlint": "^1.58.0",
-    "postcss": "^8.5.6",
-    "postcss-preset-mantine": "1.18.0",
-    "postcss-simple-vars": "^7.0.1",
-    "typescript": "6.0.2"
-  },
-  "packageManager": "yarn@4.13.0"
+    "name": "mantine-minimal-next-template",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "oxlint ."
+    },
+    "dependencies": {
+        "@mantine/core": "8.3.5",
+        "@mantine/hooks": "8.3.5",
+        "@mantine/modals": "^8.3.5",
+        "@mantine/notifications": "^8.3.5",
+        "@tabler/icons-react": "^3.41.1",
+        "microsoft-cognitiveservices-speech-sdk": "^1.49.0",
+        "next": "15.5.14",
+        "react": "19.2.4",
+        "react-dom": "19.2.4",
+        "zustand": "5.0.12"
+    },
+    "devDependencies": {
+        "@types/node": "24.3.3",
+        "@types/react": "19.2.14",
+        "@types/react-dom": "19.2.1",
+        "oxlint": "1.58.0",
+        "postcss": "8.5.6",
+        "postcss-preset-mantine": "1.18.0",
+        "postcss-simple-vars": "7.0.1",
+        "typescript": "6.0.2"
+    }
 }
