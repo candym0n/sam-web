@@ -1,19 +1,25 @@
-// src/lib/speech/text-to-speech.ts
 'use client';
 
 import * as SpeechSDK from 'microsoft-cognitiveservices-speech-sdk';
 
 export type TextToSpeechOptions = {
     text?: string;
-    type?: 'ready' | 'intro' | 'tryagain' | null;
+    type?: 'ready' | 'intro' | 'tryagain' | 'youdidit' | 'bad' | 'good' | null;
     voiceName?: string;
     language?: string;
 };
 
-const prerecord = new Map<NonNullable<TextToSpeechOptions['type']>, string>([
+const prerecord = new Map<string, string>([
     ['ready', '/prerecord/ready.wav'],
     ['intro', '/prerecord/intro.wav'],
     ['tryagain', '/prerecord/tryagain.wav'],
+    ['youdidit', '/prerecord/youdidit.wav'],
+    ['good', '/prerecord/good.wav'],
+
+    // All grouped under 'bad'
+    ['bad-1', '/prerecord/bad-1.wav'],
+    ['bad-2', '/prerecord/bad-2.wav'],
+    ['bad-3', '/prerecord/bad-3.wav']
 ]);
 
 const escapeXml = (value: string) =>
@@ -35,7 +41,13 @@ const buildSsml = (text: string, voiceName: string, language: string) =>
   </speak>
 `.trim();
 
-async function fetchPrerecord(type: NonNullable<TextToSpeechOptions['type']>): Promise<ArrayBuffer> {
+async function fetchPrerecord(
+    type: NonNullable<TextToSpeechOptions['type']>
+): Promise<ArrayBuffer> {
+    if (type === 'bad') {
+        type += '-' + Math.ceil(Math.random() * 3);
+    }
+
     const url = prerecord.get(type);
     if (!url) {
         throw new Error(`Unknown prerecord type: ${type}`);
@@ -45,6 +57,7 @@ async function fetchPrerecord(type: NonNullable<TextToSpeechOptions['type']>): P
     if (!response.ok) {
         throw new Error(`Unable to load prerecord asset: ${type}`);
     }
+
     return await response.arrayBuffer();
 }
 
@@ -62,6 +75,33 @@ async function getSpeechToken() {
     return (await res.json()) as { token: string; region: string };
 }
 
+function playAudioToEnd(audio: HTMLAudioElement): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+            audio.removeEventListener('ended', onEnded);
+            audio.removeEventListener('error', onError);
+        };
+
+        const onEnded = () => {
+            cleanup();
+            resolve();
+        };
+
+        const onError = () => {
+            cleanup();
+            reject(new Error('Audio playback failed.'));
+        };
+
+        audio.addEventListener('ended', onEnded, { once: true });
+        audio.addEventListener('error', onError, { once: true });
+
+        audio.play().catch((err) => {
+            cleanup();
+            reject(err instanceof Error ? err : new Error(String(err)));
+        });
+    });
+}
+
 export const speakText = async ({
     text = 'There was an error!',
     voiceName = 'en-IN-ArjunNeural',
@@ -72,7 +112,6 @@ export const speakText = async ({
         throw new Error('Text-to-speech can only run in the browser.');
     }
 
-    // Check if we want to play one of the prerecorded samples
     if (type !== null) {
         const buffer = await fetchPrerecord(type);
         const blob = new Blob([buffer], { type: 'audio/wav' });
@@ -80,39 +119,56 @@ export const speakText = async ({
 
         try {
             const audio = new Audio(url);
-            await audio.play();
+            await playAudioToEnd(audio);
         } finally {
             URL.revokeObjectURL(url);
         }
         return;
     }
 
-    // Configure the speech config with a speech token
     const { token, region } = await getSpeechToken();
 
     const speechConfig = SpeechSDK.SpeechConfig.fromAuthorizationToken(token, region);
     speechConfig.speechSynthesisLanguage = language;
     speechConfig.speechSynthesisVoiceName = voiceName;
 
-    // Null audioConfig in browser = default speaker output
-    const synthesizer = new SpeechSDK.SpeechSynthesizer(speechConfig);
+    const player = new SpeechSDK.SpeakerAudioDestination();
+    const audioConfig = SpeechSDK.AudioConfig.fromSpeakerOutput(player);
+    const synthesizer = new SpeechSDK.SpeechSynthesizer(speechConfig, audioConfig);
 
     const ssml = buildSsml(text, voiceName, language);
 
     await new Promise<void>((resolve, reject) => {
+        let synthesisDone = false;
+        let playbackDone = false;
+        let settled = false;
+
+        const maybeResolve = () => {
+            if (synthesisDone && playbackDone && !settled) {
+                resolve();
+            }
+        };
+
+        player.onAudioEnd = () => {
+            playbackDone = true;
+            maybeResolve();
+        };
+
         synthesizer.speakSsmlAsync(
             ssml,
             (result) => {
-                synthesizer.close();
                 if (result.reason === SpeechSDK.ResultReason.SynthesizingAudioCompleted) {
-                    resolve();
+                    synthesisDone = true;
+                    synthesizer.close();
+                    maybeResolve();
                 } else {
+                    synthesizer.close();
                     reject(new Error('Speech synthesis did not complete.'));
                 }
             },
             (error) => {
                 synthesizer.close();
-                reject(new Error(error));
+                reject(new Error(typeof error === 'string' ? error : String(error)));
             }
         );
     });

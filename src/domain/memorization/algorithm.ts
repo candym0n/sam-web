@@ -37,7 +37,12 @@ const applyTelepromptResult = (process: MemorizationProcess, telepromptPassed: b
 const applyReviewResult = (process: MemorizationProcess, locationIncorrect: number | null): MemorizationProcess => {
     let updatedProcess : MemorizationProcess = { ...process };
 
-    if (locationIncorrect === null) { // All good, back to testing!
+    if (locationIncorrect === null) { // All good!
+        if (updatedProcess.lastCompletedUnit >= updatedProcess.numberOfUnits) { // Finally! We're done!
+            updatedProcess.currentState = MemorizationProcessStep.Review;
+            return updatedProcess;
+        }
+        
         updatedProcess.baseUnit = updatedProcess.lastCompletedUnit - UNIT_SETBACK_ON_REVIEW; // Move the base unit up to 2 before the last completed unit
         updatedProcess.lastCompletedUnit = updatedProcess.baseUnit; // Move the last completed unit back to the base unit for retesting
         updatedProcess.currentState = MemorizationProcessStep.Test;
@@ -62,7 +67,7 @@ const applyTestResult = (process: MemorizationProcess, testPassed: boolean): Mem
 
         // Are we done with the speech?
         if (updatedProcess.lastCompletedUnit >= updatedProcess.numberOfUnits) {
-            updatedProcess.currentState = MemorizationProcessStep.Done;
+            updatedProcess.currentState = MemorizationProcessStep.Review; // Final review
             return updatedProcess;
         }
 

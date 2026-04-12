@@ -60,7 +60,6 @@ export function useRecorder({
 
     // Builds the value to return from this hook
     const buildStopResult = useCallback((): RecorderStopResult => {
-        console.log(resultsRef.current);
         return {
             recognizedText: recognizedTextRef.current,
             jsonResults: [...resultsRef.current]

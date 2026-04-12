@@ -15,7 +15,7 @@ type Action = {
     getNumberOfUnits: (id: SpeechID) => number;
     getUnits: (id: SpeechID, start: number, end: number) => string[] | null;
     getSpeechTitle: (id: SpeechID) => string | null;
-    speechExists: (id: SpeechID) => boolean
+    speechExists: (id: SpeechID) => boolean;
 }
 
 type SpeechState = State & Action;

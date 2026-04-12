@@ -16,11 +16,13 @@ import { calculateUnitScores } from '@/domain/memorization/evaluate';
 
 type TelepromptModeProps = {
     units: string[];
+    threshold: number;
     onFinished?: (incorrect: number | null) => void;
 };
 
 export function TelepromptMode({
     units,
+    threshold,
     onFinished,
 }: TelepromptModeProps) {
     const [isRunning, setIsRunning] = useState(false);
@@ -50,10 +52,14 @@ export function TelepromptMode({
         try {
             const result = await recorder.stop();
 
-            const scores = calculateUnitScores(result.jsonResults[0]["NBest"][0]["Words"]!, units);
-            const locationIncorrect = scores.findIndex((score) => score < 0.9);
+            const words = result.jsonResults.map(a => a?.NBest?.[0]?.Words).flat();
+            const scores = calculateUnitScores(words, units);
+            const locationIncorrect = scores.findIndex((score) => score < threshold);
+            
+            console.log("Wrong at unit " + locationIncorrect);
+            console.log(scores);
 
-            onFinished?.(locationIncorrect === -1 ? null : locationIncorrect);
+            onFinished?.(locationIncorrect === -1 ? null : locationIncorrect)
         } finally {
             setIsStopping(false);
             stopInFlightRef.current = false;

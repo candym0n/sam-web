@@ -100,7 +100,7 @@ function clamp01(x: number): number {
 }
 
 export function calculateUnitScores(results: PronunciationWord[], units: string[]): number[] {
-    const normalizeWords = (text: string): string[] => (text.toLowerCase().match(/[a-z]+/g) ?? []);
+    const normalizeWords = (text: string): string[] => text.toLowerCase().match(/[a-z]+(?:'[a-z]+)*/g) ?? [];
 
     let nextWord = 0; // Index of the next word in results
 
